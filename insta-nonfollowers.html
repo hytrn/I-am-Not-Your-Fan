@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Instagram Non-Followers Tracker (Local)</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#111b2e;
+      --muted:#91a4c7;
+      --text:#eaf0ff;
+      --accent:#67e8f9;
+      --accent2:#a78bfa;
+      --good:#34d399;
+      --bad:#fb7185;
+      --warn:#fbbf24;
+      --border:rgba(255,255,255,.10);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background:
+        radial-gradient(900px 500px at 10% 10%, rgba(167,139,250,.25), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(103,232,249,.22), transparent 60%),
+        radial-gradient(900px 500px at 50% 120%, rgba(52,211,153,.12), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+    header{
+      display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:.2px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .pill{
+      font-size:12px;
+      padding:5px 10px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      color:var(--muted);
+      background:rgba(255,255,255,.03);
+    }
+    .sub{
+      margin:6px 0 0;
+      color:var(--muted);
+      line-height:1.35;
+      max-width:760px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+      align-items:start;
+    }
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background:rgba(17,27,46,.82);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      border-radius:var(--radius);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .card .hd strong{font-size:14px}
+    .card .bd{padding:16px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .hint{color:var(--muted);font-size:12px;line-height:1.35}
+    .drop{
+      border:1px dashed rgba(255,255,255,.25);
+      border-radius:16px;
+      padding:16px;
+      background:rgba(255,255,255,.02);
+    }
+    .drop.drag{border-color:rgba(103,232,249,.7);box-shadow:0 0 0 3px rgba(103,232,249,.12) inset}
+    .drop .title{font-size:13px;margin:0 0 6px}
+    .fileRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+    input[type="file"]{width:100%}
+    button{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      transition:transform .05s ease, background .2s ease, border-color .2s ease;
+      font-weight:600;
+      letter-spacing:.2px;
+    }
+    button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
+    button:active{transform:translateY(1px)}
+    button.primary{
+      border-color:rgba(103,232,249,.35);
+      background:linear-gradient(135deg, rgba(103,232,249,.18), rgba(167,139,250,.14));
+    }
+    button.danger{
+      border-color:rgba(251,113,133,.35);
+      background:rgba(251,113,133,.10);
+    }
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+      margin-top:10px;
+    }
+    @media (max-width: 520px){ .stats{grid-template-columns:1fr} }
+    .stat{
+      padding:12px;
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(255,255,255,.03);
+    }
+    .stat .k{font-size:12px;color:var(--muted)}
+    .stat .v{font-size:18px;margin-top:6px;font-weight:800;letter-spacing:.2px}
+    .v.bad{color:var(--bad)}
+    .v.good{color:var(--good)}
+    .v.warn{color:var(--warn)}
+    .tabs{
+      display:flex;gap:8px;flex-wrap:wrap;
+      margin:10px 0 12px;
+    }
+    .tab{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      font-size:12px;
+      color:var(--muted);
+      cursor:pointer;
+      user-select:none;
+    }
+    .tab.active{
+      color:var(--text);
+      border-color:rgba(103,232,249,.35);
+      background:rgba(103,232,249,.10);
+    }
+    .search{
+      width:100%;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:rgba(0,0,0,.15);
+      color:var(--text);
+      outline:none;
+    }
+    .search:focus{border-color:rgba(103,232,249,.5);box-shadow:0 0 0 3px rgba(103,232,249,.12)}
+    .list{
+      margin-top:12px;
+      max-height:420px;
+      overflow:auto;
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(0,0,0,.10);
+    }
+    .item{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 12px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      font-family:var(--mono);
+      font-size:12.5px;
+    }
+    .item:last-child{border-bottom:none}
+    .badge{
+      font-family:var(--sans);
+      font-size:11px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted);
+      background:rgba(255,255,255,.03);
+      white-space:nowrap;
+    }
+    .msg{
+      margin-top:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+    .ok{border-color:rgba(52,211,153,.35); background:rgba(52,211,153,.08); color:rgba(224,255,245,.9)}
+    .err{border-color:rgba(251,113,133,.35); background:rgba(251,113,133,.08); color:rgba(255,228,232,.92)}
+    .foot{
+      margin-top:14px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    code{font-family:var(--mono);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>
+          Instagram Non-Followers Tracker
+          <span class="pill">runs locally</span>
+        </h1>
+        <p class="sub">
+          Upload your Instagram <b>Followers</b> and <b>Following</b> export files and this page will show:
+          <b>people you follow who don’t follow you back</b>. Nothing is uploaded anywhere — it stays in your browser.
+        </p>
+      </div>
+      <div class="row">
+        <button class="danger" id="clearBtn" title="Clears loaded data and results">Clear</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="hd">
+          <strong>1) Upload your files</strong>
+          <span class="pill">JSON or CSV</span>
+        </div>
+        <div class="bd">
+          <div class="drop" id="dropZone">
+            <p class="title"><b>Drag & drop</b> your files here (or use the pickers below).</p>
+            <div class="hint">
+              Recommended: Instagram export JSON files like <code>followers_1.json</code> and <code>following.json</code>.
+              If you have CSV, include a <code>username</code> column (or put usernames in the first column).
+            </div>
+
+            <div class="fileRow">
+              <div style="flex:1;min-width:240px">
+                <div class="hint" style="margin-bottom:6px"><b>Followers file</b> (people who follow you)</div>
+                <input id="followersFile" type="file" accept=".json,.csv,.txt,application/json,text/csv" />
+              </div>
+              <div style="flex:1;min-width:240px">
+                <div class="hint" style="margin-bottom:6px"><b>Following file</b> (people you follow)</div>
+                <input id="followingFile" type="file" accept=".json,.csv,.txt,application/json,text/csv" />
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:12px">
+              <button class="primary" id="analyzeBtn" disabled>Analyze</button>
+              <button id="copyBtn" disabled>Copy list</button>
+              <button id="downloadBtn" disabled>Download CSV</button>
+            </div>
+          </div>
+
+          <div class="stats" id="stats" style="display:none">
+            <div class="stat">
+              <div class="k">Following</div>
+              <div class="v" id="followingCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="k">Followers</div>
+              <div class="v" id="followersCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="k">Not following you back</div>
+              <div class="v bad" id="nonFollowersCount">0</div>
+            </div>
+          </div>
+
+          <div id="status" class="msg" style="display:none"></div>
+
+          <div class="foot">
+            Tip: Instagram exports can be nested. This page tries multiple known formats and also searches for valid usernames.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <strong>2) Results</strong>
+          <span class="pill" id="resultPill">—</span>
+        </div>
+        <div class="bd">
+          <div class="tabs">
+            <div class="tab active" data-tab="nonfollowers">Not following you back</div>
+            <div class="tab" data-tab="mutuals">Mutuals</div>
+            <div class="tab" data-tab="fans">Follow you, you don’t follow</div>
+          </div>
+
+          <input class="search" id="search" placeholder="Search usernames…" disabled />
+
+          <div class="list" id="list" style="display:none"></div>
+
+          <div class="msg" id="emptyMsg">
+            Upload both files and click <b>Analyze</b>.
+          </div>
+
+          <div class="foot">
+            Privacy note: This runs entirely in your browser. If you’re on a shared computer, click <b>Clear</b> when done.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const USER_RE = /^[a-zA-Z0-9._]{1,30}$/;
+
+  const els = {
+    dropZone: document.getElementById('dropZone'),
+    followersFile: document.getElementById('followersFile'),
+    followingFile: document.getElementById('followingFile'),
+    analyzeBtn: document.getElementById('analyzeBtn'),
+    copyBtn: document.getElementById('copyBtn'),
+    downloadBtn: document.getElementById('downloadBtn'),
+    clearBtn: document.getElementById('clearBtn'),
+    status: document.getElementById('status'),
+    stats: document.getElementById('stats'),
+    followersCount: document.getElementById('followersCount'),
+    followingCount: document.getElementById('followingCount'),
+    nonFollowersCount: document.getElementById('nonFollowersCount'),
+    list: document.getElementById('list'),
+    emptyMsg: document.getElementById('emptyMsg'),
+    search: document.getElementById('search'),
+    resultPill: document.getElementById('resultPill'),
+    tabs: Array.from(document.querySelectorAll('.tab'))
+  };
+
+  let followers = new Set();
+  let following = new Set();
+  let currentTab = 'nonfollowers';
+  let results = { nonfollowers: [], mutuals: [], fans: [] };
+
+  function setStatus(type, text){
+    els.status.style.display = 'block';
+    els.status.className = 'msg ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
+    els.status.textContent = text;
+  }
+  function clearStatus(){ els.status.style.display = 'none'; els.status.textContent=''; els.status.className='msg'; }
+
+  function enableAnalyzeIfReady(){
+    els.analyzeBtn.disabled = !(els.followersFile.files?.length && els.followingFile.files?.length);
+  }
+
+  async function readFile(file){
+    const text = await file.text();
+    const name = (file.name || '').toLowerCase();
+    if (name.endsWith('.csv') || file.type.includes('csv')) return { kind:'csv', text };
+    // treat .txt as csv if it looks like lines, else json attempt
+    if (name.endsWith('.txt') && !text.trim().startsWith('{') && !text.trim().startsWith('[')) return { kind:'csv', text };
+    return { kind:'json', text };
+  }
+
+  function parseCSVUsernames(text){
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    const delim = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+    const header = lines[0].split(delim).map(s => s.trim().toLowerCase());
+    const hasHeader = header.some(h => ['username','user','handle','account','ig_username'].includes(h));
+    let start = 0;
+    let usernameIdx = 0;
+
+    if (hasHeader){
+      start = 1;
+      usernameIdx = header.findIndex(h => ['username','user','handle','account','ig_username'].includes(h));
+      if (usernameIdx < 0) usernameIdx = 0;
+    }
+
+    const out = [];
+    for (let i = start; i < lines.length; i++){
+      const cols = lines[i].split(delim).map(s => s.trim().replace(/^"|"$/g,''));
+      const cand = (cols[usernameIdx] || cols[0] || '').trim();
+      if (USER_RE.test(cand)) out.push(cand);
+    }
+    return out;
+  }
+
+  // Try known Instagram export shapes + a fallback deep scan for string_list_data->value
+  function extractUsernamesFromJSON(obj){
+  const found = new Set();
+
+  function usernameFromHref(href){
+    if (typeof href !== 'string') return null;
+    try{
+      const u = new URL(href);
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (!parts.length) return null;
+      const last = parts[parts.length - 1];
+      return USER_RE.test(last) ? last : null;
+    }catch{
+      const cleaned = href.split('?')[0].replace(/\/+$/,'');
+      const seg = cleaned.split('/').pop();
+      return USER_RE.test(seg) ? seg : null;
+    }
+  }
+
+  function addCand(v){
+    if (typeof v === 'string' && USER_RE.test(v)) found.add(v);
+  }
+
+  // Known Instagram shapes:
+  // 1) following.json: { relationships_following: [ { title, string_list_data: [ { href } ] } ] }
+  const rf = obj?.relationships_following;
+  if (Array.isArray(rf)){
+    for (const entry of rf){
+      // Instagram can store username in title (your case)
+      addCand(entry?.title);
+
+      // or in string_list_data.value (older exports)
+      for (const sld of (entry?.string_list_data || [])){
+        addCand(sld?.value);
+        addCand(usernameFromHref(sld?.href));
+      }
+    }
+  }
+
+  // 2) followers_1.json: often an array of { string_list_data: [ { value } ] }
+  if (Array.isArray(obj)){
+    for (const entry of obj){
+      for (const sld of (entry?.string_list_data || [])){
+        addCand(sld?.value);
+        addCand(usernameFromHref(sld?.href));
+      }
+      // sometimes there’s a title too, but often empty
+      addCand(entry?.title);
+    }
+  }
+
+  // Fallback deep scan: harvest usernames from any node that looks like IG relationship entries
+  function walk(node){
+    if (!node) return;
+    if (Array.isArray(node)){
+      for (const x of node) walk(x);
+      return;
+    }
+    if (typeof node !== 'object') return;
+
+    // If node has title (like your following.json entries), grab it
+    addCand(node.title);
+
+    // If node has string_list_data, grab value or href-derived username
+    if (Array.isArray(node.string_list_data)){
+      for (const sld of node.string_list_data){
+        addCand(sld?.value);
+        addCand(usernameFromHref(sld?.href));
+      }
+    }
+
+    for (const k of Object.keys(node)){
+      const v = node[k];
+      if (v && typeof v === 'object') walk(v);
+    }
+  }
+  walk(obj);
+
+  return Array.from(found);
+}
+
+  async function parseUsernames(file){
+    const { kind, text } = await readFile(file);
+    if (kind === 'csv'){
+      return parseCSVUsernames(text);
+    }
+    try{
+      const obj = JSON.parse(text);
+      return extractUsernamesFromJSON(obj);
+    }catch(e){
+      // If JSON parse fails, try as CSV-ish lines
+      const csvFallback = parseCSVUsernames(text);
+      if (csvFallback.length) return csvFallback;
+      throw new Error('Could not parse file as JSON or CSV.');
+    }
+  }
+
+  function compute(){
+    const followingArr = Array.from(following);
+    const followersSet = followers;
+
+    const nonfollowers = followingArr.filter(u => !followersSet.has(u)).sort((a,b)=>a.localeCompare(b));
+    const mutuals = followingArr.filter(u => followersSet.has(u)).sort((a,b)=>a.localeCompare(b));
+    const fans = Array.from(followersSet).filter(u => !following.has(u)).sort((a,b)=>a.localeCompare(b));
+
+    results = { nonfollowers, mutuals, fans };
+
+    // Stats
+    els.stats.style.display = 'grid';
+    els.followingCount.textContent = following.size.toString();
+    els.followersCount.textContent = followers.size.toString();
+    els.nonFollowersCount.textContent = nonfollowers.length.toString();
+
+    els.copyBtn.disabled = false;
+    els.downloadBtn.disabled = false;
+    els.search.disabled = false;
+
+    render();
+  }
+
+  function setActiveTab(tab){
+    currentTab = tab;
+    els.tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    els.search.value = '';
+    render();
+  }
+
+  function render(){
+    const all = results[currentTab] || [];
+    const q = (els.search.value || '').trim().toLowerCase();
+    const filtered = q ? all.filter(u => u.toLowerCase().includes(q)) : all;
+
+    els.resultPill.textContent = `${filtered.length} shown`;
+
+    if (!all.length){
+      els.list.style.display = 'none';
+      els.emptyMsg.style.display = 'block';
+      els.emptyMsg.textContent =
+        currentTab === 'nonfollowers' ? 'Everyone you follow follows you back (based on these files).' :
+        currentTab === 'mutuals' ? 'No mutuals found (based on these files).' :
+        'No one follows you without you following back (based on these files).';
+      return;
+    }
+
+    els.emptyMsg.style.display = 'none';
+    els.list.style.display = 'block';
+    els.list.innerHTML = filtered.map(u => {
+      const label =
+        currentTab === 'nonfollowers' ? 'non-follower' :
+        currentTab === 'mutuals' ? 'mutual' : 'follows you';
+      return `<div class="item"><span>@${escapeHtml(u)}</span><span class="badge">${label}</span></div>`;
+    }).join('');
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function toCSV(list){
+    return 'username\n' + list.map(u => `"${u.replace(/"/g,'""')}"`).join('\n') + '\n';
+  }
+
+  async function onAnalyze(){
+    clearStatus();
+    els.analyzeBtn.disabled = true;
+    els.copyBtn.disabled = true;
+    els.downloadBtn.disabled = true;
+    els.search.disabled = true;
+
+    try{
+      const f1 = els.followersFile.files[0];
+      const f2 = els.followingFile.files[0];
+
+      setStatus('', 'Reading files…');
+
+      const [followersList, followingList] = await Promise.all([
+        parseUsernames(f1),
+        parseUsernames(f2)
+      ]);
+
+      followers = new Set(followersList);
+      following = new Set(followingList);
+
+      if (!followers.size || !following.size){
+        throw new Error('Parsed 0 usernames from one of the files. Make sure you picked the Followers and Following exports.');
+      }
+
+      setStatus('ok', `Loaded ${followers.size} followers and ${following.size} following. Computing results…`);
+      compute();
+      setStatus('ok', `Done. Showing results from: Followers (${f1.name}) and Following (${f2.name}).`);
+    }catch(err){
+      console.error(err);
+      setStatus('err', err.message || 'Something went wrong parsing the files.');
+    }finally{
+      enableAnalyzeIfReady();
+    }
+  }
+
+  async function onCopy(){
+    const list = results[currentTab] || [];
+    const text = list.map(u => '@' + u).join('\n');
+    try{
+      await navigator.clipboard.writeText(text);
+      setStatus('ok', `Copied ${list.length} usernames to clipboard.`);
+    }catch{
+      setStatus('err', 'Clipboard permission blocked. Try selecting and copying manually.');
+    }
+  }
+
+  function onDownload(){
+    const list = results[currentTab] || [];
+    const csv = toCSV(list);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `instagram_${currentTab}_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function onClear(){
+    followers = new Set();
+    following = new Set();
+    results = { nonfollowers: [], mutuals: [], fans: [] };
+    els.followersFile.value = '';
+    els.followingFile.value = '';
+    els.stats.style.display = 'none';
+    els.list.style.display = 'none';
+    els.emptyMsg.style.display = 'block';
+    els.emptyMsg.textContent = 'Upload both files and click Analyze.';
+    els.search.value = '';
+    els.search.disabled = true;
+    els.copyBtn.disabled = true;
+    els.downloadBtn.disabled = true;
+    els.analyzeBtn.disabled = true;
+    els.resultPill.textContent = '—';
+    clearStatus();
+  }
+
+  // Drag & drop support (fills first empty picker, then second)
+  function setDropHandlers(){
+    const dz = els.dropZone;
+    const prevent = e => { e.preventDefault(); e.stopPropagation(); };
+
+    ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+      prevent(e); dz.classList.add('drag');
+    }));
+    ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+      prevent(e); dz.classList.remove('drag');
+    }));
+
+    dz.addEventListener('drop', (e) => {
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+
+      // Assign based on filename hints if possible
+      const followersHint = files.find(f => /followers/i.test(f.name));
+      const followingHint = files.find(f => /following/i.test(f.name));
+
+      if (followersHint) els.followersFile.files = fileListFrom([followersHint]);
+      if (followingHint) els.followingFile.files = fileListFrom([followingHint]);
+
+      // Fill any remaining
+      const remaining = files.filter(f => f !== followersHint && f !== followingHint);
+      if (!els.followersFile.files.length && remaining[0]) els.followersFile.files = fileListFrom([remaining[0]]);
+      if (!els.followingFile.files.length && remaining[1]) els.followingFile.files = fileListFrom([remaining[1]]);
+
+      enableAnalyzeIfReady();
+      setStatus('ok', 'Files attached. Click Analyze.');
+    });
+  }
+
+  // Helper: create a FileList from an array of Files
+  function fileListFrom(files){
+    const dt = new DataTransfer();
+    files.forEach(f => dt.items.add(f));
+    return dt.files;
+  }
+
+  // Events
+  els.followersFile.addEventListener('change', enableAnalyzeIfReady);
+  els.followingFile.addEventListener('change', enableAnalyzeIfReady);
+  els.analyzeBtn.addEventListener('click', onAnalyze);
+  els.copyBtn.addEventListener('click', onCopy);
+  els.downloadBtn.addEventListener('click', onDownload);
+  els.clearBtn.addEventListener('click', onClear);
+  els.search.addEventListener('input', render);
+  els.tabs.forEach(t => t.addEventListener('click', () => setActiveTab(t.dataset.tab)));
+
+  setDropHandlers();
+})();
+</script>
+</body>
+</html>
